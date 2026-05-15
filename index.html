@@ -23,6 +23,21 @@
   }
   h1 { margin: 0.4rem 0 0.2rem; font-size: 1.7rem; letter-spacing: 2px; }
   .subtitle { color: #57606a; font-size: 0.85rem; margin-bottom: 1rem; }
+  .mode-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.8rem;
+    font-size: 0.95rem;
+  }
+  select {
+    padding: 0.4rem 0.7rem;
+    border-radius: 6px;
+    border: 1px solid #c0c4ca;
+    font-size: 0.95rem;
+    background: white;
+    cursor: pointer;
+  }
   .status {
     font-size: 1.05rem;
     margin-bottom: 0.8rem;
@@ -38,6 +53,7 @@
   }
   .turn-stone.black { background: radial-gradient(circle at 35% 35%, #666, #000 70%); }
   .turn-stone.white { background: radial-gradient(circle at 35% 35%, #fff, #c8c8c8 80%); }
+  .thinking { color: #d97706; font-style: italic; font-weight: normal; font-size: 0.9rem; margin-left: 0.5rem; }
   .board-wrap {
     width: min(560px, 94vw);
     aspect-ratio: 1 / 1;
@@ -45,7 +61,9 @@
     border-radius: 8px;
     box-shadow: 0 10px 28px rgba(0,0,0,0.18), inset 0 0 0 2px #b88a4c;
     touch-action: manipulation;
+    position: relative;
   }
+  .board-wrap.locked { pointer-events: none; opacity: 0.92; }
   svg { width: 100%; height: 100%; display: block; }
   .grid-line { stroke: var(--line); stroke-width: 1; }
   .star { fill: var(--line); }
@@ -102,14 +120,24 @@
   <h1>五 子 棋</h1>
   <div class="subtitle">Gomoku · 五子連線獲勝</div>
 
+  <div class="mode-row">
+    <label for="mode">對戰模式：</label>
+    <select id="mode">
+      <option value="pvp">雙人對戰</option>
+      <option value="ai-white">對電腦（你執黑，先手）</option>
+      <option value="ai-black">對電腦（你執白，後手）</option>
+    </select>
+  </div>
+
   <div class="status">
     輪到：
     <span class="turn-stone black" id="turn-indicator"></span>
     <span id="turn-text">黑棋</span>
+    <span class="thinking" id="thinking" style="display:none;">電腦思考中…</span>
     <span style="margin-left:0.8rem;color:#57606a;font-weight:normal;font-size:0.9rem;">步數：<span id="move-count">0</span></span>
   </div>
 
-  <div class="board-wrap">
+  <div class="board-wrap" id="board-wrap">
     <svg id="board" viewBox="0 0 560 560" preserveAspectRatio="xMidYMid meet">
       <defs>
         <radialGradient id="blackGrad" cx="35%" cy="35%">
@@ -149,6 +177,10 @@
   const STAR_POINTS = [[3,3],[3,11],[7,7],[11,3],[11,11]];
 
   let board, turn, history, gameOver;
+  let mode = 'pvp';       // 'pvp' | 'ai-white' | 'ai-black'
+  let aiColor = 0;        // 0 = no AI, 1 = AI plays black, 2 = AI plays white
+  let aiTimer = null;
+
   const $ = id => document.getElementById(id);
   const pos = i => PADDING + i * STEP;
 
@@ -196,14 +228,13 @@
     $('turn-indicator').className = 'turn-stone ' + (turn === 1 ? 'black' : 'white');
     $('turn-text').textContent = turn === 1 ? '黑棋' : '白棋';
     $('move-count').textContent = history.length;
+    $('thinking').style.display = isAiTurn() ? 'inline' : 'none';
+    $('board-wrap').classList.toggle('locked', isAiTurn() || gameOver);
   }
 
-  function onHit(e) {
-    if (gameOver) return;
-    const t = e.target;
-    if (!t.classList.contains('hit')) return;
-    const x = +t.dataset.x, y = +t.dataset.y;
-    if (board[y][x]) return;
+  function isAiTurn() { return aiColor !== 0 && turn === aiColor && !gameOver; }
+
+  function placeStone(x, y) {
     board[y][x] = turn;
     history.push([x, y, turn]);
     if (checkWin(x, y, turn)) {
@@ -218,6 +249,23 @@
       turn = turn === 1 ? 2 : 1;
     }
     render();
+  }
+
+  function onHit(e) {
+    if (gameOver || isAiTurn()) return;
+    const t = e.target;
+    if (!t.classList.contains('hit')) return;
+    const x = +t.dataset.x, y = +t.dataset.y;
+    if (board[y][x]) return;
+    placeStone(x, y);
+    maybeScheduleAi();
+  }
+
+  function maybeScheduleAi() {
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    if (isAiTurn()) {
+      aiTimer = setTimeout(() => { aiTimer = null; aiMove(); }, 380);
+    }
   }
 
   function checkWin(x, y, p) {
@@ -239,34 +287,129 @@
     return false;
   }
 
+  // -------- AI 引擎（1-ply heuristic）--------
+  function evaluateLine(consec, blockL, blockR) {
+    if (consec >= 5) return 100000;
+    const open = !blockL && !blockR;
+    const half = blockL !== blockR;
+    if (consec === 4) return open ? 10000 : (half ? 1000 : 0);
+    if (consec === 3) return open ? 1000  : (half ? 100  : 0);
+    if (consec === 2) return open ? 100   : (half ? 10   : 0);
+    if (consec === 1) return open ? 1     : 0;
+    return 0;
+  }
+
+  function scoreMove(x, y, player) {
+    const dirs = [[1,0],[0,1],[1,1],[1,-1]];
+    let total = 0;
+    for (const [dx, dy] of dirs) {
+      let consec = 1, blockL = false, blockR = false;
+      // 正向延伸
+      for (let k = 1; ; k++) {
+        const nx = x + dx*k, ny = y + dy*k;
+        if (nx<0||nx>=SIZE||ny<0||ny>=SIZE) { blockR = true; break; }
+        if (board[ny][nx] === player) { consec++; continue; }
+        if (board[ny][nx] !== 0) { blockR = true; }
+        break;
+      }
+      // 反向延伸
+      for (let k = 1; ; k++) {
+        const nx = x - dx*k, ny = y - dy*k;
+        if (nx<0||nx>=SIZE||ny<0||ny>=SIZE) { blockL = true; break; }
+        if (board[ny][nx] === player) { consec++; continue; }
+        if (board[ny][nx] !== 0) { blockL = true; }
+        break;
+      }
+      total += evaluateLine(consec, blockL, blockR);
+    }
+    return total;
+  }
+
+  function aiMove() {
+    if (gameOver) return;
+    // 空盤就下天元
+    if (history.length === 0) {
+      placeStone(7, 7);
+      return;
+    }
+    const ai = turn;
+    const opp = ai === 1 ? 2 : 1;
+    // 候選：任何已下棋子周圍 2 格內的空點
+    const seen = new Set();
+    const candidates = [];
+    for (let y = 0; y < SIZE; y++) {
+      for (let x = 0; x < SIZE; x++) {
+        if (board[y][x] === 0) continue;
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            const nx = x + dx, ny = y + dy;
+            if (nx<0||nx>=SIZE||ny<0||ny>=SIZE) continue;
+            if (board[ny][nx] !== 0) continue;
+            const k = ny*SIZE + nx;
+            if (!seen.has(k)) { seen.add(k); candidates.push([nx, ny]); }
+          }
+        }
+      }
+    }
+    let bestScore = -1;
+    const bestMoves = [];
+    for (const [x, y] of candidates) {
+      const my = scoreMove(x, y, ai);
+      const opS = scoreMove(x, y, opp);
+      // 5 連直接拿；否則攻防加權
+      const total = my >= 100000 ? 1e9
+                  : opS >= 100000 ? 9e8
+                  : my * 1.05 + opS;
+      if (total > bestScore + 0.001) {
+        bestScore = total; bestMoves.length = 0; bestMoves.push([x, y]);
+      } else if (Math.abs(total - bestScore) < 0.001) {
+        bestMoves.push([x, y]);
+      }
+    }
+    const pick = bestMoves[Math.floor(Math.random() * bestMoves.length)] || candidates[0];
+    placeStone(pick[0], pick[1]);
+  }
+
   function undo() {
     if (history.length === 0) return;
-    const [x, y, p] = history.pop();
-    board[y][x] = 0;
-    turn = p;
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    // AI 模式下一次悔兩步（自己 + 電腦）
+    const steps = (aiColor !== 0 && history.length >= 2) ? 2 : 1;
+    for (let i = 0; i < steps; i++) {
+      if (history.length === 0) break;
+      const [x, y, p] = history.pop();
+      board[y][x] = 0;
+      turn = p;
+    }
     gameOver = false;
     $('banner').classList.remove('show');
     render();
   }
 
   function reset() {
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
     board = Array.from({length: SIZE}, () => Array(SIZE).fill(0));
     turn = 1;
     history = [];
     gameOver = false;
     $('banner').classList.remove('show');
     render();
+    maybeScheduleAi(); // 若電腦執黑，自動先手
   }
 
-  function render() {
-    renderStones();
-    updateStatus();
+  function setMode(m) {
+    mode = m;
+    aiColor = (m === 'ai-white') ? 2 : (m === 'ai-black' ? 1 : 0);
+    reset();
   }
+
+  function render() { renderStones(); updateStatus(); }
 
   buildBoard();
   reset();
   $('reset').addEventListener('click', reset);
   $('undo').addEventListener('click', undo);
+  $('mode').addEventListener('change', e => setMode(e.target.value));
 </script>
 </body>
 </html>

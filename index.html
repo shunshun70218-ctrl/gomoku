@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>五子棋 Gomoku</title>
+<style>
+  :root {
+    --board-bg: #e6c187;
+    --line: #5a3a1c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
+    background: linear-gradient(135deg, #f6f8fa 0%, #d8dde3 100%);
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 1rem 1rem 2rem;
+    color: #24292f;
+  }
+  h1 { margin: 0.4rem 0 0.2rem; font-size: 1.7rem; letter-spacing: 2px; }
+  .subtitle { color: #57606a; font-size: 0.85rem; margin-bottom: 1rem; }
+  .status {
+    font-size: 1.05rem;
+    margin-bottom: 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+  }
+  .turn-stone {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    border: 1px solid rgba(0,0,0,0.25);
+  }
+  .turn-stone.black { background: radial-gradient(circle at 35% 35%, #666, #000 70%); }
+  .turn-stone.white { background: radial-gradient(circle at 35% 35%, #fff, #c8c8c8 80%); }
+  .board-wrap {
+    width: min(560px, 94vw);
+    aspect-ratio: 1 / 1;
+    background: var(--board-bg);
+    border-radius: 8px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.18), inset 0 0 0 2px #b88a4c;
+    touch-action: manipulation;
+  }
+  svg { width: 100%; height: 100%; display: block; }
+  .grid-line { stroke: var(--line); stroke-width: 1; }
+  .star { fill: var(--line); }
+  .hit { fill: transparent; cursor: pointer; }
+  .stone-black { fill: url(#blackGrad); }
+  .stone-white { fill: url(#whiteGrad); stroke: #888; stroke-width: 0.4; }
+  .last-mark { fill: none; stroke: #e0303a; stroke-width: 1.6; }
+  .controls {
+    display: flex;
+    gap: 0.7rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  button {
+    background: #2da44e;
+    color: white;
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background .15s;
+  }
+  button:hover { background: #2c974b; }
+  button.secondary { background: #6e7681; }
+  button.secondary:hover { background: #57606a; }
+  button:disabled { background: #c8ccd1; cursor: not-allowed; }
+  .winner-banner {
+    display: none;
+    margin-top: 1rem;
+    padding: 0.9rem 1.4rem;
+    background: #fff3cd;
+    border: 2px solid #f0b400;
+    border-radius: 8px;
+    font-size: 1.1rem;
+    font-weight: bold;
+  }
+  .winner-banner.show { display: block; }
+  footer {
+    margin-top: 1.5rem;
+    color: #6e7681;
+    font-size: 0.8rem;
+    text-align: center;
+  }
+  @media (max-width: 480px) {
+    h1 { font-size: 1.4rem; }
+    .controls button { padding: 0.55rem 0.9rem; font-size: 0.9rem; }
+  }
+</style>
+</head>
+<body>
+  <h1>五 子 棋</h1>
+  <div class="subtitle">Gomoku · 五子連線獲勝</div>
+
+  <div class="status">
+    輪到：
+    <span class="turn-stone black" id="turn-indicator"></span>
+    <span id="turn-text">黑棋</span>
+    <span style="margin-left:0.8rem;color:#57606a;font-weight:normal;font-size:0.9rem;">步數：<span id="move-count">0</span></span>
+  </div>
+
+  <div class="board-wrap">
+    <svg id="board" viewBox="0 0 560 560" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <radialGradient id="blackGrad" cx="35%" cy="35%">
+          <stop offset="0" stop-color="#888"/>
+          <stop offset="0.6" stop-color="#222"/>
+          <stop offset="1" stop-color="#000"/>
+        </radialGradient>
+        <radialGradient id="whiteGrad" cx="35%" cy="35%">
+          <stop offset="0" stop-color="#ffffff"/>
+          <stop offset="0.7" stop-color="#e8e8e8"/>
+          <stop offset="1" stop-color="#bdbdbd"/>
+        </radialGradient>
+      </defs>
+      <g id="grid"></g>
+      <g id="stars"></g>
+      <g id="stones"></g>
+      <g id="hits"></g>
+    </svg>
+  </div>
+
+  <div class="controls">
+    <button id="reset">🔄 重新開始</button>
+    <button id="undo" class="secondary">↶ 悔棋</button>
+  </div>
+
+  <div class="winner-banner" id="banner"></div>
+
+  <footer>
+    點擊棋盤交叉點落子 · 五子連線（橫、直、斜）即勝<br>
+    Made with Claude Code × GitHub Pages
+  </footer>
+
+<script>
+  const SIZE = 15;
+  const PADDING = 20;
+  const STEP = (560 - PADDING * 2) / (SIZE - 1);
+  const STAR_POINTS = [[3,3],[3,11],[7,7],[11,3],[11,11]];
+
+  let board, turn, history, gameOver;
+  const $ = id => document.getElementById(id);
+  const pos = i => PADDING + i * STEP;
+
+  function buildBoard() {
+    const grid = $('grid'), stars = $('stars'), hits = $('hits');
+    grid.innerHTML = ''; stars.innerHTML = ''; hits.innerHTML = '';
+    for (let i = 0; i < SIZE; i++) {
+      const p = pos(i);
+      grid.insertAdjacentHTML('beforeend',
+        `<line class="grid-line" x1="${pos(0)}" y1="${p}" x2="${pos(SIZE-1)}" y2="${p}"/>` +
+        `<line class="grid-line" x1="${p}" y1="${pos(0)}" x2="${p}" y2="${pos(SIZE-1)}"/>`);
+    }
+    for (const [x,y] of STAR_POINTS) {
+      stars.insertAdjacentHTML('beforeend', `<circle class="star" cx="${pos(x)}" cy="${pos(y)}" r="3.2"/>`);
+    }
+    for (let y = 0; y < SIZE; y++) {
+      for (let x = 0; x < SIZE; x++) {
+        hits.insertAdjacentHTML('beforeend',
+          `<circle class="hit" cx="${pos(x)}" cy="${pos(y)}" r="${STEP/2}" data-x="${x}" data-y="${y}"/>`);
+      }
+    }
+    hits.addEventListener('click', onHit);
+  }
+
+  function renderStones() {
+    const s = $('stones');
+    s.innerHTML = '';
+    for (let y = 0; y < SIZE; y++) {
+      for (let x = 0; x < SIZE; x++) {
+        if (board[y][x]) {
+          const cls = board[y][x] === 1 ? 'stone-black' : 'stone-white';
+          s.insertAdjacentHTML('beforeend',
+            `<circle class="${cls}" cx="${pos(x)}" cy="${pos(y)}" r="${STEP/2 - 2}"/>`);
+        }
+      }
+    }
+    if (history.length > 0) {
+      const [lx, ly] = history[history.length - 1];
+      s.insertAdjacentHTML('beforeend',
+        `<circle class="last-mark" cx="${pos(lx)}" cy="${pos(ly)}" r="4.5"/>`);
+    }
+  }
+
+  function updateStatus() {
+    $('turn-indicator').className = 'turn-stone ' + (turn === 1 ? 'black' : 'white');
+    $('turn-text').textContent = turn === 1 ? '黑棋' : '白棋';
+    $('move-count').textContent = history.length;
+  }
+
+  function onHit(e) {
+    if (gameOver) return;
+    const t = e.target;
+    if (!t.classList.contains('hit')) return;
+    const x = +t.dataset.x, y = +t.dataset.y;
+    if (board[y][x]) return;
+    board[y][x] = turn;
+    history.push([x, y, turn]);
+    if (checkWin(x, y, turn)) {
+      gameOver = true;
+      $('banner').textContent = (turn === 1 ? '⚫ 黑棋' : '⚪ 白棋') + ' 五子連線，獲勝！';
+      $('banner').classList.add('show');
+    } else if (history.length === SIZE * SIZE) {
+      gameOver = true;
+      $('banner').textContent = '平局！棋盤已滿。';
+      $('banner').classList.add('show');
+    } else {
+      turn = turn === 1 ? 2 : 1;
+    }
+    render();
+  }
+
+  function checkWin(x, y, p) {
+    const dirs = [[1,0],[0,1],[1,1],[1,-1]];
+    for (const [dx, dy] of dirs) {
+      let count = 1;
+      for (let k = 1; k < 5; k++) {
+        const nx = x + dx*k, ny = y + dy*k;
+        if (nx<0||nx>=SIZE||ny<0||ny>=SIZE||board[ny][nx]!==p) break;
+        count++;
+      }
+      for (let k = 1; k < 5; k++) {
+        const nx = x - dx*k, ny = y - dy*k;
+        if (nx<0||nx>=SIZE||ny<0||ny>=SIZE||board[ny][nx]!==p) break;
+        count++;
+      }
+      if (count >= 5) return true;
+    }
+    return false;
+  }
+
+  function undo() {
+    if (history.length === 0) return;
+    const [x, y, p] = history.pop();
+    board[y][x] = 0;
+    turn = p;
+    gameOver = false;
+    $('banner').classList.remove('show');
+    render();
+  }
+
+  function reset() {
+    board = Array.from({length: SIZE}, () => Array(SIZE).fill(0));
+    turn = 1;
+    history = [];
+    gameOver = false;
+    $('banner').classList.remove('show');
+    render();
+  }
+
+  function render() {
+    renderStones();
+    updateStatus();
+  }
+
+  buildBoard();
+  reset();
+  $('reset').addEventListener('click', reset);
+  $('undo').addEventListener('click', undo);
+</script>
+</body>
+</html>

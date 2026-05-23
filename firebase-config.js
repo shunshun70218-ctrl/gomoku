@@ -1,16 +1,13 @@
-// === 把這裡換成你的 Firebase Web App config ===
-// Firebase Console → 專案設定 → 一般 → 你的應用程式 → Web app → SDK setup → 複製 config
-// 注意：這些 key 是公開的（瀏覽器會看到），靠 Firestore Security Rules 保護資料
-//
-// 本專案直接沿用 whack-a-mole-v2-shun 這個 Firebase 專案，
-// 在同一個 Firestore 內以不同 collection（rooms）區隔資料。
+// === Firebase Web App config ===
+// 本專案使用獨立的 Firebase 專案：gomoku-shun
+// 這些 key 是公開的（瀏覽器會看到），靠 Firestore Security Rules 保護資料
 export const firebaseConfig = {
-  apiKey: "AIzaSyBmNh-JAmEgdPynhuBxfGsEe6A7vYk9kjM",
-  authDomain: "whack-a-mole-v2-shun.firebaseapp.com",
-  projectId: "whack-a-mole-v2-shun",
-  storageBucket: "whack-a-mole-v2-shun.firebasestorage.app",
-  messagingSenderId: "832944754457",
-  appId: "1:832944754457:web:d0b3b01a924a799960ff88"
+  apiKey: "AIzaSyCYemJKMJflt5xC89n4OJE_jIfCySS82Wk",
+  authDomain: "gomoku-shun.firebaseapp.com",
+  projectId: "gomoku-shun",
+  storageBucket: "gomoku-shun.firebasestorage.app",
+  messagingSenderId: "166530490982",
+  appId: "1:166530490982:web:9d2442866509e40d7c03a7"
 };
 
 // Firestore collection 名稱

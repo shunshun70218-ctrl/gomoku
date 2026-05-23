@@ -1,35 +1,13 @@
-// === Firestore Security Rules ===
+// === Firestore Security Rules · gomoku-shun ===
 //
-// 這個專案同時放 whack-a-mole-v2 的 scores 與 gomoku 的 gomoku_rooms。
-// scores 規則維持原本（請與 whack-a-mole-v2/firestore.rules 內容同步）。
-// gomoku_rooms 是線上對戰用：任何人可以建房、加入、下棋、結束。
+// 五子棋線上對戰房間（任何人可建房、加入、下棋）
+// 房間文件 ID 就是 4 碼數字房號，由前端 createRoom() 隨機生成
 
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ====== 打地鼠 v2 排行榜（沿用 whack-a-mole-v2 的規則）======
-    match /scores/{doc} {
-      allow read: if true;
-
-      allow create: if
-        request.resource.data.keys().hasOnly(['studentId', 'emoji', 'score', 'difficulty', 'createdAt'])
-        && request.resource.data.studentId is string
-        && request.resource.data.studentId.size() > 0
-        && request.resource.data.studentId.size() <= 20
-        && request.resource.data.emoji is string
-        && request.resource.data.emoji.size() <= 8
-        && request.resource.data.score is int
-        && request.resource.data.score >= 0
-        && request.resource.data.score <= 999
-        && request.resource.data.difficulty in ['easy', 'normal', 'hard']
-        && request.resource.data.createdAt == request.time;
-
-      allow update, delete: if false;
-    }
-
     // ====== 五子棋線上對戰房間 ======
-    // 房間文件 ID 就是 4 碼數字房號（00000~99999），可由前端直接生成
     // 結構：
     // {
     //   code:       string  (4~6 碼)
@@ -47,7 +25,7 @@ service cloud.firestore {
     match /gomoku_rooms/{code} {
       allow read: if true;
 
-      // 建房：必須是合法欄位、狀態 waiting、moves 空、winner 0
+      // 建房
       allow create: if
         request.resource.data.keys().hasOnly(
           ['code','hostId','hostStone','guestId','guestStone','moves','turn','winner','status','createdAt','updatedAt']
@@ -69,8 +47,8 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
 
-      // 更新：基本欄位檢查；不允許改 host* 與 code/createdAt
-      // moves 只能變長或全清（清空＝reset），不可亂改
+      // 更新：不可改 code/host*/guestStone/createdAt；moves 只能 ≤225
+      // guestId 只能 null → string；之後 guestId 不能再變
       allow update: if
         request.resource.data.code == resource.data.code
         && request.resource.data.hostId == resource.data.hostId
@@ -89,11 +67,11 @@ service cloud.firestore {
                && request.resource.data.guestId is string
                && request.resource.data.guestId.size() > 0
                && request.resource.data.guestId.size() <= 20)
-             // 2) 對戰中：guestId 不變、moves 變長或清空（重開一局）
+             // 2) 對戰中：guestId 不變
              || (request.resource.data.guestId == resource.data.guestId)
            );
 
-      // 房間 30 天後可由任何人刪（避免堆積，正式用法是用排程清理）
+      // 房間文件可由任何人刪除（房主離開、清理）
       allow delete: if true;
     }
   }

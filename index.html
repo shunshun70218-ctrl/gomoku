@@ -6,12 +6,13 @@
 <title>秀朗 415 五子棋大對決！</title>
 <style>
   :root {
-    --board-bg: #e6c187;
-    --board-bg-dark: #c79a5a;
-    --line: #5a3a1c;
+    --board-bg: #fff0f5;
+    --board-bg-dark: #ffd8e5;
+    --line: #c47a99;
     --accent: #ff9c1c;
     --accent-dark: #c47215;
     --pink: #ff8da1;
+    --pink-deep: #ff4d8a;
     --grass-dark: #4a8a3a;
     --grass: #6cae4f;
     --grass-light: #88c265;
@@ -195,22 +196,48 @@
   .board-wrap {
     width: min(560px, 94vw);
     aspect-ratio: 1 / 1;
-    background: var(--board-bg);
-    background: radial-gradient(ellipse at 30% 25%, #f3d9a8 0%, var(--board-bg) 55%, var(--board-bg-dark) 100%);
-    border-radius: 12px;
-    box-shadow: 0 14px 32px rgba(0,0,0,0.22), inset 0 0 0 3px #8a5a2c;
+    background: radial-gradient(ellipse at 30% 25%, #ffffff 0%, var(--board-bg) 55%, var(--board-bg-dark) 100%);
+    border-radius: 28px;
+    box-shadow:
+      0 16px 36px rgba(255, 141, 161, 0.38),
+      0 4px 12px rgba(255, 141, 161, 0.2),
+      inset 0 0 0 6px #ffffff,
+      inset 0 0 0 9px #ffa5c0,
+      inset 0 0 0 15px #ffffff,
+      inset 0 0 0 17px #ffd8e5;
     touch-action: manipulation;
     position: relative;
     padding: 0;
   }
+  /* 棋盤四角的可愛裝飾 */
+  .board-wrap::before, .board-wrap::after {
+    content: '';
+    position: absolute;
+    width: 26px; height: 26px;
+    z-index: 2;
+    pointer-events: none;
+    background-repeat: no-repeat;
+    background-size: contain;
+  }
+  .board-wrap::before {
+    top: -10px; left: -10px;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z' fill='%23ff6f9c' stroke='%23c54a8a' stroke-width='1.4' stroke-linejoin='round'/></svg>");
+    transform: rotate(-15deg);
+  }
+  .board-wrap::after {
+    top: -10px; right: -10px;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 2 L14 9 L21 9 L15.5 13 L17.5 20 L12 16 L6.5 20 L8.5 13 L3 9 L10 9 Z' fill='%23ffd24a' stroke='%23b8801a' stroke-width='1.2' stroke-linejoin='round'/></svg>");
+    transform: rotate(12deg);
+  }
   .board-wrap.locked { pointer-events: none; opacity: 0.94; }
   svg.board-svg { width: 100%; height: 100%; display: block; }
-  .grid-line { stroke: var(--line); stroke-width: 1; }
-  .star { fill: var(--line); }
+  .grid-line { stroke: var(--line); stroke-width: 1; opacity: 0.55; }
+  .star { fill: var(--pink-deep); filter: drop-shadow(0 1px 0 rgba(255,255,255,0.7)); }
   .hit { fill: transparent; cursor: pointer; }
-  .stone-black { fill: url(#blackGrad); filter: drop-shadow(0 1.5px 1.5px rgba(0,0,0,0.45)); }
-  .stone-white { fill: url(#whiteGrad); stroke: #888; stroke-width: 0.4; filter: drop-shadow(0 1.5px 1.5px rgba(0,0,0,0.35)); }
-  .last-mark { fill: none; stroke: #e0303a; stroke-width: 1.8; }
+  .stone-black { fill: url(#blackGrad); filter: drop-shadow(0 2px 2px rgba(123, 50, 90, 0.45)); }
+  .stone-white { fill: url(#whiteGrad); stroke: #c79bb0; stroke-width: 0.4; filter: drop-shadow(0 2px 2px rgba(123, 50, 90, 0.35)); }
+  .stone-sparkle { fill: #ffd24a; opacity: 0.95; }
+  .last-mark { fill: #ff4d8a; stroke: #ffffff; stroke-width: 1.2; filter: drop-shadow(0 1px 1px rgba(0,0,0,0.25)); }
 
   .controls {
     display: flex;
@@ -275,6 +302,94 @@
     0%   { opacity: 0; transform: scale(0.6); }
     50%  { opacity: 1; transform: scale(1.08); }
     100% { opacity: 1; transform: scale(1); }
+  }
+
+  /* ===== 結束畫面 overlay ===== */
+  .end-card {
+    background: white;
+    border-radius: 22px;
+    padding: 1.6rem 1.8rem;
+    max-width: 92vw;
+    width: 380px;
+    text-align: center;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.42), 0 0 0 6px rgba(255,255,255,0.4);
+    position: relative;
+  }
+  .end-card.win  { box-shadow: 0 24px 60px rgba(255, 141, 161, 0.55), 0 0 0 6px rgba(255, 200, 220, 0.5); }
+  .end-card.lose { box-shadow: 0 24px 60px rgba(60, 90, 140, 0.45), 0 0 0 6px rgba(180, 200, 230, 0.5); }
+  .end-card.draw { box-shadow: 0 24px 60px rgba(120, 120, 120, 0.35), 0 0 0 6px rgba(220, 220, 220, 0.55); }
+  .end-emoji {
+    font-size: 3.4rem;
+    line-height: 1;
+    margin: 0 0 0.2rem;
+    animation: endPop .55s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes endPop {
+    0%   { opacity: 0; transform: scale(0.4) rotate(-15deg); }
+    60%  { opacity: 1; transform: scale(1.2) rotate(8deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0); }
+  }
+  .end-title {
+    margin: 0.1rem 0 0.4rem;
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: #d04317;
+  }
+  .end-card.lose .end-title { color: #1f6feb; }
+  .end-card.draw .end-title { color: #57606a; }
+  .end-photo {
+    width: 84px; height: 84px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 4px solid var(--accent);
+    margin: 0.4rem auto;
+    display: block;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.18);
+  }
+  .end-card.lose .end-photo { border-color: #1f6feb; }
+  .end-row {
+    color: #57606a;
+    margin: 0.35rem 0;
+    font-size: 0.95rem;
+  }
+  .end-row .stone-mini {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    vertical-align: -3px;
+    margin-right: 4px;
+  }
+  .end-row .stone-mini.black { background: radial-gradient(circle at 35% 35%, #888, #000 75%); }
+  .end-row .stone-mini.white { background: radial-gradient(circle at 35% 35%, #fff, #c8c8c8 80%); border: 1px solid #bbb; }
+  .end-actions {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 0.9rem;
+  }
+  .end-actions button, .end-actions .link-btn { margin: 0; }
+
+  /* 五彩碎紙慶祝 */
+  .confetti {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 110;
+    overflow: hidden;
+  }
+  .confetti.hidden { display: none; }
+  .confetti .piece {
+    position: absolute;
+    top: -20px;
+    width: 10px; height: 16px;
+    border-radius: 2px;
+    opacity: 0.95;
+    animation: confetti-fall linear forwards;
+  }
+  @keyframes confetti-fall {
+    0%   { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(110vh) rotate(720deg); opacity: 0.85; }
   }
 
   /* ===== Gate overlay ===== */
@@ -537,12 +652,33 @@
   </div>
 
   <div class="controls">
-    <button id="reset" class="primary">🔄 重新開始</button>
+    <button id="reset" class="primary">▶️ 開始遊戲</button>
     <button id="undo" class="secondary">↶ 悔棋</button>
+    <button id="music" class="secondary">🎵 音樂：開</button>
+    <button id="logout" class="secondary" style="display:none;">🚪 登出</button>
+    <a href="leaderboard.html" class="link-btn secondary">🏆 排行榜</a>
     <a href="all.html" class="link-btn secondary">💖 看小美女</a>
   </div>
 
   <div class="winner-banner" id="banner"></div>
+
+  <!-- 五彩碎紙慶祝 -->
+  <div class="confetti hidden" id="confetti"></div>
+
+  <!-- 結束畫面 overlay -->
+  <div class="overlay hidden" id="end-screen">
+    <div class="end-card" id="end-card">
+      <div class="end-emoji" id="end-emoji">🏆</div>
+      <h2 class="end-title" id="end-title">你贏了！</h2>
+      <img class="end-photo" id="end-photo" src="face-default.svg" alt="">
+      <div class="end-row" id="end-who">—</div>
+      <div class="end-row" id="end-detail">—</div>
+      <div class="end-actions">
+        <button id="end-restart" class="primary">🔄 再玩一次</button>
+        <button id="end-close" class="secondary">關閉</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Gate：選好學號才能玩 -->
   <div class="overlay hidden" id="gate-screen">
@@ -565,36 +701,120 @@
 
   <footer>
     秀朗 415 班專屬版 · 五子棋 + 跨手機連線對戰<br>
-    Made with Claude Code × GitHub Pages
+    Made with Claude Code × GitHub Pages · <span id="app-version">v?</span>
   </footer>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js";
 import {
-  getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp
+  getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp,
+  collection, addDoc, query, orderBy, limit, getDocs
 } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
-import { firebaseConfig, ROOMS_COLLECTION } from "./firebase-config.js";
-import { photoForStudent } from "./students.js";
+import { photoForStudent } from "./students.js?v=3";
 
-// === Firebase init ===
+// === Firebase config（直接內嵌，避免外部檔被瀏覽器快取）===
+const APP_VERSION = "v3 · 2026-05-23";
+const firebaseConfig = {
+  apiKey: "AIzaSyCYemJKMJflt5xC89n4OJE_jIfCySS82Wk",
+  authDomain: "gomoku-shun.firebaseapp.com",
+  projectId: "gomoku-shun",
+  storageBucket: "gomoku-shun.firebasestorage.app",
+  messagingSenderId: "166530490982",
+  appId: "1:166530490982:web:9d2442866509e40d7c03a7"
+};
+const ROOMS_COLLECTION = "gomoku_rooms";
+const MATCHES_COLLECTION = "gomoku_matches";
+
 let db = null, firebaseReady = false;
 try {
-  if (firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("PASTE_")) {
-    const app = initializeApp(firebaseConfig);
-    db = getFirestore(app);
-    firebaseReady = true;
-  }
+  const app = initializeApp(firebaseConfig);
+  db = getFirestore(app);
+  firebaseReady = true;
+  console.log("[gomoku] Firebase ready · project =", firebaseConfig.projectId, "· version =", APP_VERSION);
+  const v = document.getElementById('app-version'); if (v) v.textContent = APP_VERSION;
 } catch (e) { console.warn("Firebase init failed:", e); }
 
 const $ = id => document.getElementById(id);
+
+// ===== 輕鬆 BGM（Web Audio）=====
+let audioCtx = null;
+let musicOn = localStorage.getItem('gomoku_music') !== 'off';
+let bgmTimer = null;
+let bgmIdx = 0;
+// 五聲音階 C D E G A 的緩慢循環，輕快不刺耳
+const BGM = [
+  {f:523.25,d:0.55}, {f:659.25,d:0.55}, {f:783.99,d:0.55}, {f:880.00,d:0.85},
+  {f:783.99,d:0.55}, {f:659.25,d:0.55}, {f:587.33,d:0.85}, {f:523.25,d:0.95},
+  {f:659.25,d:0.55}, {f:783.99,d:0.55}, {f:1046.5,d:0.85}, {f:880.00,d:0.55},
+  {f:783.99,d:0.55}, {f:587.33,d:0.55}, {f:523.25,d:0.85}, {f:392.00,d:1.10},
+];
+function ensureAudio() {
+  try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); }
+  catch (e) {}
+}
+function tone(freq, duration, type = 'sine', vol = 0.05) {
+  if (!audioCtx) return;
+  try {
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.value = 0;
+    o.connect(g); g.connect(audioCtx.destination);
+    const t0 = audioCtx.currentTime;
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
+    o.start(t0);
+    o.stop(t0 + duration + 0.05);
+  } catch (e) {}
+}
+function placeSound() {
+  ensureAudio();
+  tone(880, 0.08, 'triangle', 0.08);
+  setTimeout(() => tone(1320, 0.06, 'sine', 0.05), 60);
+}
+function winSound() {
+  ensureAudio();
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
+    setTimeout(() => tone(f, 0.25, 'triangle', 0.09), i * 120));
+}
+function loseSound() {
+  ensureAudio();
+  [392.00, 349.23, 293.66].forEach((f, i) =>
+    setTimeout(() => tone(f, 0.3, 'sawtooth', 0.06), i * 180));
+}
+function bgmStep() {
+  if (!musicOn) { bgmTimer = null; return; }
+  ensureAudio();
+  const n = BGM[bgmIdx];
+  tone(n.f, n.d, 'sine', 0.045);
+  // 加一點點和聲低音
+  if (bgmIdx % 4 === 0) tone(n.f / 2, n.d * 1.2, 'triangle', 0.025);
+  bgmIdx = (bgmIdx + 1) % BGM.length;
+  bgmTimer = setTimeout(bgmStep, n.d * 1000 + 220);
+}
+function startBgm() { stopBgm(); bgmIdx = 0; bgmStep(); }
+function stopBgm() { if (bgmTimer) { clearTimeout(bgmTimer); bgmTimer = null; } }
+function applyMusicUI() {
+  const btn = $('music');
+  if (!btn) return;
+  btn.textContent = musicOn ? '🎵 音樂：開' : '🔇 音樂：關';
+}
 
 // ===== Player =====
 let player = JSON.parse(localStorage.getItem('gomoku_player') || 'null');
 function applyPlayerUI() {
   const chip = $('who-chip');
-  if (!player) { chip.textContent = '—'; return; }
-  const photo = photoForStudent(player.studentId) || 'face-default.svg';
-  chip.innerHTML = `<img class="chip-photo" src="${photo}" alt="${player.studentId}"> ${player.studentId}`;
+  if (!player) {
+    chip.textContent = '—';
+  } else {
+    const photo = photoForStudent(player.studentId) || 'face-default.svg';
+    chip.innerHTML = `<img class="chip-photo" src="${photo}" alt="${player.studentId}"> ${player.studentId}`;
+  }
+  // 主按鈕文字依登入狀態切換
+  const resetBtn = $('reset');
+  if (resetBtn) resetBtn.textContent = player ? '🔄 重新開始' : '▶️ 開始遊戲';
+  const logoutBtn = $('logout');
+  if (logoutBtn) logoutBtn.style.display = player ? '' : 'none';
 }
 applyPlayerUI();
 
@@ -671,7 +891,14 @@ function buildBoard() {
       `<line class="grid-line" x1="${p}" y1="${pos(0)}" x2="${p}" y2="${pos(SIZE-1)}"/>`);
   }
   for (const [x,y] of STAR_POINTS) {
-    stars.insertAdjacentHTML('beforeend', `<circle class="star" cx="${pos(x)}" cy="${pos(y)}" r="3.2"/>`);
+    const cx = pos(x), cy = pos(y);
+    // 小愛心 ♥
+    const d = `M ${cx},${cy+4}
+               C ${cx-5.5},${cy} ${cx-5.5},${cy-5.5} ${cx-1.5},${cy-4.5}
+               C ${cx-0.5},${cy-4.2} ${cx},${cy-3.2} ${cx},${cy-2}
+               C ${cx},${cy-3.2} ${cx+0.5},${cy-4.2} ${cx+1.5},${cy-4.5}
+               C ${cx+5.5},${cy-5.5} ${cx+5.5},${cy} ${cx},${cy+4} Z`;
+    stars.insertAdjacentHTML('beforeend', `<path class="star" d="${d}"/>`);
   }
   for (let y = 0; y < SIZE; y++) {
     for (let x = 0; x < SIZE; x++) {
@@ -696,8 +923,14 @@ function renderStones() {
   }
   if (history.length > 0) {
     const [lx, ly] = history[history.length - 1];
-    s.insertAdjacentHTML('beforeend',
-      `<circle class="last-mark" cx="${pos(lx)}" cy="${pos(ly)}" r="4.8"/>`);
+    const cx = pos(lx), cy = pos(ly);
+    // 最後一手用粉紅小愛心 ♥
+    const d = `M ${cx},${cy+5}
+               C ${cx-7},${cy} ${cx-7},${cy-7} ${cx-2},${cy-6}
+               C ${cx-0.6},${cy-5.5} ${cx},${cy-4} ${cx},${cy-2.5}
+               C ${cx},${cy-4} ${cx+0.6},${cy-5.5} ${cx+2},${cy-6}
+               C ${cx+7},${cy-7} ${cx+7},${cy} ${cx},${cy+5} Z`;
+    s.insertAdjacentHTML('beforeend', `<path class="last-mark" d="${d}"/>`);
   }
 }
 
@@ -705,7 +938,7 @@ function updateStatus() {
   $('turn-stone').className = 'turn-stone ' + (turn === 1 ? 'black' : 'white');
   $('turn-text').textContent = turn === 1 ? '黑棋' : '白棋';
   $('move-count').textContent = history.length;
-  const locked = gameOver || isAiTurn() || (online.active && !isMyTurnOnline());
+  const locked = !player || gameOver || isAiTurn() || (online.active && !isMyTurnOnline());
   $('board-wrap').classList.toggle('locked', locked);
 }
 
@@ -720,14 +953,18 @@ function isMyTurnOnline() {
 function placeStone(x, y, push = true) {
   board[y][x] = turn;
   if (push) history.push([x, y, turn]);
+  placeSound();
   if (checkWin(x, y, turn)) {
     gameOver = true;
-    showBanner(turn === 1 ? '⚫ 黑棋 五子連線，獲勝！' : '⚪ 白棋 五子連線，獲勝！');
+    const msg = turn === 1 ? '⚫ 黑棋 五子連線，獲勝！' : '⚪ 白棋 五子連線，獲勝！';
+    showBanner(msg);
+    showEndScreenLocal(turn);
     return { winner: turn };
   }
   if (history.length === SIZE * SIZE) {
     gameOver = true;
     showBanner('🤝 平局！棋盤已滿。');
+    showEndScreenLocal(3);
     return { winner: 3 };
   }
   turn = turn === 1 ? 2 : 1;
@@ -739,6 +976,134 @@ function showBanner(msg) {
   $('banner').classList.add('show');
 }
 function hideBanner() { $('banner').classList.remove('show'); }
+
+// ===== 結束畫面（本機 / AI 模式）=====
+function showEndScreenLocal(winner) {
+  // winner: 1=黑, 2=白, 3=平手
+  const card = $('end-card');
+  const photo = $('end-photo');
+  card.classList.remove('win','lose','draw');
+  let title = '', emoji = '', who = '', detail = '', cls = '';
+  const myColor = aiColor === 0 ? null : (aiColor === 1 ? 2 : 1); // AI 模式下「你」的顏色
+  if (winner === 3) {
+    emoji = '🤝'; title = '平局！'; cls = 'draw';
+    who = '勢均力敵，再戰一局吧～';
+    detail = `步數：${history.length}`;
+    photo.src = player ? (photoForStudent(player.studentId) || 'face-default.svg') : 'face-default.svg';
+  } else if (aiColor === 0) {
+    // 同機雙人對戰，沒有「你」 — 勝者就是 1 或 2
+    emoji = winner === 1 ? '⚫' : '⚪';
+    title = (winner === 1 ? '黑棋' : '白棋') + ' 獲勝！';
+    cls = 'win';
+    who = '五子連線，這局精彩！';
+    detail = `步數：${history.length}`;
+    photo.src = player ? (photoForStudent(player.studentId) || 'face-default.svg') : 'face-default.svg';
+  } else {
+    // AI 模式
+    if (winner === myColor) {
+      emoji = '🏆'; title = '你贏了！'; cls = 'win';
+      who = '打敗電腦，太強了！';
+      photo.src = player ? (photoForStudent(player.studentId) || 'face-default.svg') : 'face-default.svg';
+      fireConfetti();
+    } else {
+      emoji = '😵'; title = '電腦贏了'; cls = 'lose';
+      who = '不要灰心，再來一場！';
+      photo.src = 'face-default.svg';
+    }
+    detail = `步數：${history.length}　·　你執${myColor === 1 ? '⚫ 黑' : '⚪ 白'}`;
+  }
+  $('end-emoji').textContent = emoji;
+  $('end-title').textContent = title;
+  $('end-who').textContent = who;
+  $('end-detail').textContent = detail;
+  card.classList.add(cls);
+  if (cls === 'win') winSound();
+  else if (cls === 'lose') loseSound();
+  setTimeout(() => $('end-screen').classList.remove('hidden'), 500);
+}
+
+// 只有「房主」端寫入對戰紀錄，避免重複
+const matchWritten = new Set();
+async function maybeUploadMatch(d, code) {
+  if (!firebaseReady) return;
+  if (!online.isHost) return;          // 由房主寫
+  if (!d.guestId) return;              // 沒有對手的話不算
+  const sig = code + '|' + d.winner;
+  if (matchWritten.has(sig)) return;
+  matchWritten.add(sig);
+  const isDraw = d.winner === 3;
+  const winnerStone = isDraw ? 0 : d.winner;
+  const winnerId = isDraw ? '' : (winnerStone === d.hostStone ? d.hostId : d.guestId);
+  const loserId  = isDraw ? '' : (winnerStone === d.hostStone ? d.guestId : d.hostId);
+  try {
+    await addDoc(collection(db, MATCHES_COLLECTION), {
+      winnerId, loserId,
+      hostId: d.hostId, guestId: d.guestId,
+      isDraw,
+      moveCount: (d.moves || []).length,
+      roomCode: code,
+      createdAt: serverTimestamp(),
+    });
+    console.log('[gomoku] match uploaded', { winnerId, loserId, isDraw });
+  } catch (e) {
+    console.warn('upload match failed', e);
+  }
+}
+
+function showEndScreenOnline(winner) {
+  // winner: 1=黑, 2=白, 3=平手
+  const card = $('end-card');
+  const photo = $('end-photo');
+  card.classList.remove('win','lose','draw');
+  let title = '', emoji = '', who = '', detail = '', cls = '';
+  if (winner === 3) {
+    emoji = '🤝'; title = '平局！'; cls = 'draw';
+    who = '勢均力敵～';
+    photo.src = player ? (photoForStudent(player.studentId) || 'face-default.svg') : 'face-default.svg';
+  } else if (winner === online.myStone) {
+    emoji = '🏆'; title = '你贏了！'; cls = 'win';
+    who = `打敗 ${online.oppId || '對手'}，太強了！`;
+    photo.src = player ? (photoForStudent(player.studentId) || 'face-default.svg') : 'face-default.svg';
+    fireConfetti();
+  } else {
+    emoji = '😵'; title = '對方獲勝'; cls = 'lose';
+    who = `${online.oppId || '對手'} 贏了，再戰一局！`;
+    photo.src = online.oppId ? (photoForStudent(online.oppId) || 'face-default.svg') : 'face-default.svg';
+  }
+  detail = `步數：${history.length}　·　你執${online.myStone === 1 ? '⚫ 黑' : '⚪ 白'}`;
+  $('end-emoji').textContent = emoji;
+  $('end-title').textContent = title;
+  $('end-who').textContent = who;
+  $('end-detail').textContent = detail;
+  card.classList.add(cls);
+  if (cls === 'win') winSound();
+  else if (cls === 'lose') loseSound();
+  setTimeout(() => $('end-screen').classList.remove('hidden'), 400);
+}
+
+function hideEndScreen() { $('end-screen').classList.add('hidden'); }
+
+// 五彩碎紙
+function fireConfetti() {
+  const root = $('confetti');
+  root.classList.remove('hidden');
+  root.innerHTML = '';
+  const colors = ['#ff8da1','#ffd24a','#88c265','#88d8ff','#c084fc','#ff9c1c','#ff4d8a'];
+  const N = 80;
+  for (let i = 0; i < N; i++) {
+    const p = document.createElement('div');
+    p.className = 'piece';
+    p.style.left = (Math.random() * 100) + 'vw';
+    p.style.background = colors[i % colors.length];
+    p.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+    p.style.animationDelay = (Math.random() * 0.4) + 's';
+    p.style.width = (6 + Math.random() * 8) + 'px';
+    p.style.height = (10 + Math.random() * 12) + 'px';
+    p.style.transform = `rotate(${Math.random() * 360}deg)`;
+    root.appendChild(p);
+  }
+  setTimeout(() => { root.classList.add('hidden'); root.innerHTML = ''; }, 3500);
+}
 
 function onHit(e) {
   if (gameOver) return;
@@ -881,6 +1246,7 @@ function resetLocal() {
   if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
   resetBoard();
   hideBanner();
+  hideEndScreen();
   render();
   maybeScheduleAi();
 }
@@ -907,6 +1273,7 @@ function setMode(m) {
   $('online-panel').classList.toggle('hidden', m !== 'online');
   $('undo').style.display = (m === 'online') ? 'none' : '';
   $('reset').style.display = (m === 'online') ? 'none' : '';
+  hideEndScreen();
   applyOppUI(m === 'online' ? online.oppId : null);
   if (m === 'online') {
     showOnlineActionsOnly();
@@ -921,11 +1288,60 @@ function render() { renderStones(); updateStatus(); }
 
 buildBoard();
 resetLocal();
+applyPlayerUI(); // 套用「按鈕文字依登入狀態」
+
 $('reset').addEventListener('click', () => {
   if (online.active) return;
+  // 沒登入 → 先輸入學號
+  if (!player) {
+    openGate(() => {
+      applyPlayerUI();
+      resetLocal();
+    });
+    return;
+  }
   resetLocal();
 });
 $('undo').addEventListener('click', undo);
+$('logout').addEventListener('click', () => {
+  if (online.active) leaveRoom();
+  player = null;
+  localStorage.removeItem('gomoku_player');
+  applyPlayerUI();
+  applyOppUI(null);
+  hideEndScreen();
+  hideBanner();
+  resetBoard();
+  render();
+});
+$('end-restart').addEventListener('click', () => {
+  hideEndScreen();
+  if (online.active) {
+    rematch();
+  } else {
+    if (!player) {
+      openGate(() => { applyPlayerUI(); resetLocal(); });
+    } else {
+      resetLocal();
+    }
+  }
+});
+$('end-close').addEventListener('click', hideEndScreen);
+$('music').addEventListener('click', () => {
+  musicOn = !musicOn;
+  localStorage.setItem('gomoku_music', musicOn ? 'on' : 'off');
+  applyMusicUI();
+  if (musicOn) { ensureAudio(); startBgm(); }
+  else { stopBgm(); }
+});
+applyMusicUI();
+// 首次互動才能啟動 AudioContext（瀏覽器政策）
+document.addEventListener('pointerdown', function once() {
+  ensureAudio();
+  if (musicOn) startBgm();
+  document.removeEventListener('pointerdown', once);
+}, { once: true });
+
 document.querySelectorAll('.mode-btn').forEach(b => {
   b.addEventListener('click', () => setMode(b.dataset.mode));
 });
@@ -1106,8 +1522,14 @@ function listenRoom(code) {
         d.winner === 3 ? '' : (d.winner === online.myStone ? 'ok' : 'err')
       );
       $('btn-rematch').style.display = '';
+      // 只在第一次轉成 finished 時跳結束畫面 + 上傳對戰紀錄
+      if ($('end-screen').classList.contains('hidden')) {
+        showEndScreenOnline(d.winner);
+        maybeUploadMatch(d, code);
+      }
     } else {
       hideBanner();
+      hideEndScreen();
       const youAre = online.myStone === 1 ? '⚫ 黑' : '⚪ 白';
       const tip = isMyTurnOnline() ? '<b style="color:#2da44e;">輪到你了</b>' : '<span style="color:#6e7681;">等對方下棋…</span>';
       showOnlineRoomInfo(

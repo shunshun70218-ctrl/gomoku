@@ -74,5 +74,35 @@ service cloud.firestore {
       // 房間文件可由任何人刪除（房主離開、清理）
       allow delete: if true;
     }
+
+    // ====== 對戰紀錄（排行榜資料來源）======
+    // 由房主端在房間結束時寫入。每筆 = 一場結果。
+    match /gomoku_matches/{doc} {
+      allow read: if true;
+
+      allow create: if
+        request.resource.data.keys().hasOnly(
+          ['winnerId','loserId','hostId','guestId','isDraw','moveCount','roomCode','createdAt']
+        )
+        && request.resource.data.hostId is string
+        && request.resource.data.hostId.size() > 0
+        && request.resource.data.hostId.size() <= 20
+        && request.resource.data.guestId is string
+        && request.resource.data.guestId.size() > 0
+        && request.resource.data.guestId.size() <= 20
+        && request.resource.data.winnerId is string
+        && request.resource.data.winnerId.size() <= 20
+        && request.resource.data.loserId is string
+        && request.resource.data.loserId.size() <= 20
+        && request.resource.data.isDraw is bool
+        && request.resource.data.moveCount is int
+        && request.resource.data.moveCount >= 1
+        && request.resource.data.moveCount <= 225
+        && request.resource.data.roomCode is string
+        && request.resource.data.roomCode.size() <= 8
+        && request.resource.data.createdAt == request.time;
+
+      allow update, delete: if false;
+    }
   }
 }
